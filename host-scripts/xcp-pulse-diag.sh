@@ -18,29 +18,29 @@
 set -eu
 
 case "${SSH_ORIGINAL_COMMAND:-}" in
-	ping)
-		# Proves the key is accepted and this script is enforcing the
-		# allowlist, independent of any specific check being configured —
-		# what Settings -> Host SSH connection -> Test connection sends.
-		echo "xcp-pulse-diag: ok"
-		;;
-	nic-stats)
-		# Every interface with a real device behind it — this is what tells
-		# a physical NIC (eth0, enp3s0, ...) apart from a bridge, bond, VLAN,
-		# veth pair or loopback, none of which have a /sys/class/net/*/device
-		# symlink, and none of which ethtool -S counters mean anything for.
-		# No operator-configured interface list: whatever hardware is on the
-		# host today is what gets checked, without a settings page to keep
-		# in sync with it.
-		for dev in /sys/class/net/*/device; do
-			[ -e "$dev" ] || continue
-			i=$(basename "$(dirname "$dev")")
-			echo "===IFACE:$i==="
-			/usr/sbin/ethtool -S "$i" 2>&1 || true
-		done
-		;;
-	*)
-		echo "xcp-pulse-diag: command not recognised" >&2
-		exit 1
-		;;
+    ping)
+        # Proves the key is accepted and this script is enforcing the
+        # allowlist, independent of any specific check being configured —
+        # what Settings -> Host SSH connection -> Test connection sends.
+        echo "xcp-pulse-diag: ok"
+        ;;
+    nic-stats)
+        # Every interface with a real device behind it — this is what tells
+        # a physical NIC (eth0, enp3s0, ...) apart from a bridge, bond, VLAN,
+        # veth pair or loopback, none of which have a /sys/class/net/*/device
+        # symlink, and none of which ethtool -S counters mean anything for.
+        # No operator-configured interface list: whatever hardware is on the
+        # host today is what gets checked, without a settings page to keep
+        # in sync with it.
+        for dev in /sys/class/net/*/device; do
+            [ -e "$dev" ] || continue
+            i=$(basename "$(dirname "$dev")")
+            echo "===IFACE:$i==="
+            /usr/sbin/ethtool -S "$i" 2>&1 || true
+        done
+        ;;
+    *)
+        echo "xcp-pulse-diag: command not recognised" >&2
+        exit 1
+        ;;
 esac
