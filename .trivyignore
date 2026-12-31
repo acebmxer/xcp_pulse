@@ -3,3 +3,22 @@
 # One CVE ID per line, with a comment explaining why it's accepted rather
 # than fixed. Anything listed here was a deliberate call, not an oversight —
 # see SECURITY.md for how to report a vulnerability that shouldn't be here.
+
+# CVE-2026-78661, CVE-2026-97044, CVE-2026-97048, CVE-2026-97049,
+# CVE-2026-97050, CVE-2026-97053: golang.org/x/net v0.60.0 and the Go standard
+# library v1.27.4 inside the Docker Compose plugin
+# (usr/libexec/docker/cli-plugins/docker-compose). Fixed in x/net 0.64.0 and Go
+# 1.26.12 / 1.27.5, but the newest Compose in Docker's apt repository (checked
+# 2026-12-31) is built with the older ones. They are denial of service or
+# information leaks in HTML parsing and in HTTP client and server code. The
+# plugin serves nothing: it only runs with self-update on, against the local
+# Docker socket and ghcr.io, and is not on the path of any XCP Pulse request.
+# Remove these lines once the image builds with a Compose built on x/net 0.64.0
+# and Go 1.27.5 or later; Trivy does not warn about an ignore that is no longer
+# needed, so re-check when Compose releases a newer version.
+CVE-2026-78661
+CVE-2026-97044
+CVE-2026-97048
+CVE-2026-97049
+CVE-2026-97050
+CVE-2026-97053

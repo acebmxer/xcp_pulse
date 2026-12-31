@@ -78,9 +78,22 @@ files with planted fake secrets.
 [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`,
 `docs:`, `test:`, `refactor:`, `chore:`.
 
-## Branches and releases
+## Branches
 
-Work happens on `dev` and reaches `main` through a pull request. The changelog
-version section is part of the branch the PR carries. The tag is created on the
-merge commit on `main` **after** the merge — a tag made on `dev` points at a
-commit the merge replaced.
+**Pull requests target `dev`.** Work happens on `dev` and reaches `main` through
+a pull request. The changelog version section is part of the branch it carries.
+
+## Releases
+
+Nobody makes a release or a tag by hand.
+
+- **Beta.** On GitHub: Actions, **Publish beta (dev channel)**, **Run workflow**,
+  branch `dev`. The title is required and must be the exact tag,
+  `v<version>-beta.<n>` (n is one above the last beta of that version); with any
+  other title the run stops before it builds and says which one it wants.
+- **Stable.** Set the version in `pyproject.toml` and `app/__init__.py`, run `uv
+  lock`, and move `[Unreleased]` into a dated section on `dev`, then merge `dev`
+  into `main`. GitHub makes a **draft** release `v<version>` with that section as
+  its notes. Read it and publish it; publishing creates the tag, which builds, signs
+  and publishes the image. Without a dated section for the version, or when it is
+  already tagged, no draft is made.

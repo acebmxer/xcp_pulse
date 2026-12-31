@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/acebmxer/xcp_pulse/actions/workflows/ci.yml/badge.svg)](https://github.com/acebmxer/xcp_pulse/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/github/v/tag/acebmxer/xcp_pulse?label=version&sort=semver&color=brightgreen)](CHANGELOG.md)
+[![Version](https://img.shields.io/github/v/tag/acebmxer/xcp_pulse?label=version&sort=semver&filter=!*beta*&color=brightgreen)](CHANGELOG.md)
 [![Last commit](https://img.shields.io/github/last-commit/acebmxer/xcp_pulse)](https://github.com/acebmxer/xcp_pulse/commits)
 [![Issues](https://img.shields.io/github/issues/acebmxer/xcp_pulse)](https://github.com/acebmxer/xcp_pulse/issues)
 [![Stars](https://img.shields.io/github/stars/acebmxer/xcp_pulse)](https://github.com/acebmxer/xcp_pulse/stargazers)
@@ -201,6 +201,13 @@ files containing session tokens and internal network topology. Run it on a
 trusted management network over HTTPS — either its own built-in nginx
 (`XCP_PULSE_ENABLE_HTTPS=true`) or your own reverse proxy — not exposed to
 the internet. See [SECURITY.md](SECURITY.md).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[Code of Conduct](CODE_OF_CONDUCT.md). Pull requests target `dev`. Bugs and
+ideas go in the [issues](https://github.com/acebmxer/xcp_pulse/issues); to
+report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## License
 

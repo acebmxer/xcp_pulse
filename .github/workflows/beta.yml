@@ -1,0 +1,122 @@
+name: Publish beta (dev channel)
+
+run-name: ${{ inputs.description }}
+
+# Run by hand from the Actions tab (Actions -> Publish beta -> Run workflow)
+# with the `dev` branch selected and the beta's name as the title. It tests
+# `dev`, builds the image from it, publishes and signs that on GHCR (image.yml),
+# and announces it as a GitHub pre-release:
+#
+#   :beta                 the beta channel; moves with every beta
+#   :X.Y.Z-beta.N         this beta
+#   :dev-<short sha>      the exact commit
+#   vX.Y.Z-beta.N         GitHub pre-release (never "latest")
+#
+# X.Y.Z is the version in pyproject.toml on the branch. N counts up per
+# version from the beta tags that already exist. Once vX.Y.Z is tagged as a
+# release, a beta run stops until pyproject.toml is bumped for the next one.
+#
+# `:latest` and `:X.Y` are never touched; only a version tag (release.yml)
+# moves those.
+#
+# GitHub lists this button only while the file is also on main.
+on:
+  workflow_dispatch:
+    inputs:
+      description:
+        description: Title shown in the Actions run list
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# Two runs at once would pick the same beta number.
+concurrency:
+  group: beta
+  cancel-in-progress: false
+
+jobs:
+  # Works out the beta name once, so the image and the pre-release agree on it.
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      beta: ${{ steps.beta.outputs.tag }}
+    steps:
+      - name: Only the dev branch is published as a beta
+        if: github.ref != 'refs/heads/dev'
+        run: |
+          echo "::error::Run this workflow on the dev branch (it was run on ${GITHUB_REF_NAME})."
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Name this beta
+        id: beta
+        env:
+          TITLE: ${{ inputs.description }}
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -n 1)"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::pyproject.toml must hold a plain x.y.z version, found '$version'"
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
+            echo "::error::v$version is already released; bump the version in pyproject.toml on this branch first, and run uv lock"
+            exit 1
+          fi
+          last=$(git ls-remote --tags origin "refs/tags/v$version-beta.*" \
+            | sed -n 's|.*-beta\.\([0-9]*\)$|\1|p' | sort -n | tail -1)
+          beta="$version-beta.$(( ${last:-0} + 1 ))"
+          # A finished run cannot be renamed, so a wrong title stops here,
+          # before anything is built or released.
+          if [ "$TITLE" != "v$beta" ]; then
+            echo "::error::The title must be v$beta (it was '$TITLE'). Run the workflow again with that title."
+            exit 1
+          fi
+          echo "tag=$beta" >> "$GITHUB_OUTPUT"
+
+  image:
+    needs: prepare
+    uses: ./.github/workflows/image.yml
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    with:
+      version: ${{ needs.prepare.outputs.beta }}
+      flavor: latest=false
+      tags: |
+        type=raw,value=beta
+        type=raw,value=${{ needs.prepare.outputs.beta }}
+        type=sha,prefix=dev-,format=short
+
+  # A beta is announced as a GitHub pre-release. Created only after the image
+  # is pushed, so the tag never exists for a build that failed.
+  release:
+    needs: [prepare, image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BETA: ${{ needs.prepare.outputs.beta }}
+        run: |
+          tag="v$BETA"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          # What is new in this beta is what CHANGELOG.md lists under [Unreleased].
+          unreleased=$(.github/scripts/release-notes.sh Unreleased)
+          notes=$(printf '%s\n\n%s' "Beta build from the dev branch, for testing before it reaches main. To run it, use the image tag :beta (or :$BETA to pin this build): $image:beta" "$unreleased")
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$tag" --prerelease --notes "$notes"

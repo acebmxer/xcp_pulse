@@ -2,19 +2,27 @@ name: CI
 
 on:
   push:
-    branches: ["**"]
+    branches: [main, dev]
   pull_request:
-    branches: ["**"]
+  workflow_dispatch:
+  # The publish workflow runs these tests before it publishes anything.
+  workflow_call:
+  # A weakness can become known in a week without changes. Runs on main only.
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
 
 jobs:
   lint:
     name: Ruff
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - run: pip install ruff
       - run: ruff check .
       - run: ruff format --check .
@@ -25,10 +33,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.12", "3.13"]
+        python-version: ["3.12", "3.13", "3.14"]
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
       - run: pip install -e ".[dev]"
@@ -38,7 +46,7 @@ jobs:
     name: Docker build and smoke test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Build the image
         run: docker build -t xcp-pulse:ci .
@@ -90,16 +98,53 @@ jobs:
     name: Trivy vulnerability scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Build the image
         run: docker build -t xcp-pulse:ci .
 
       - name: Scan the image
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: xcp-pulse:ci
           severity: HIGH,CRITICAL
           exit-code: "1"
           ignore-unfixed: true
           trivyignores: .trivyignore
+
+  scripts:
+    name: Shell scripts
+    runs-on: ubuntu-latest
+    env:
+      SHFMT: docker.io/mvdan/shfmt:v3.15.0@sha256:4a9d293d2cef5cd7da51d71b73636c3de2b832d64255a1e3c68dd9682e7345fb
+      SHELLCHECK: docker.io/koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: List the scripts
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -w /src "$SHFMT" -f . | grep -v '^vendor/' > "$RUNNER_TEMP/scripts"
+          cat "$RUNNER_TEMP/scripts"
+      - name: ShellCheck
+        run: xargs -d '\n' docker run --rm -v "$PWD:/mnt:ro" -w /mnt "$SHELLCHECK" < "$RUNNER_TEMP/scripts"
+      - name: Layout (shfmt)
+        run: xargs -d '\n' docker run --rm -v "$PWD:/src:ro" -w /src "$SHFMT" -d < "$RUNNER_TEMP/scripts"
+
+  security:
+    name: Trivy (secrets, settings, packages)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Passwords and keys left in a file, unsafe settings in Dockerfiles and the
+      # like, and packages with a known hole that has a fix.
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
