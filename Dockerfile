@@ -81,10 +81,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     && apt-get purge -y --auto-remove curl gnupg \
     && rm -rf /var/lib/apt/lists/* /etc/apt/sources.list.d/docker.list /etc/apt/keyrings/docker.asc
 
-# Set only by docker-compose.dev.yml (build.args), never by the published
-# release workflow, which passes no build args at all — so this is empty on
-# every real GHCR image and "true" only on an image built locally from
-# source. See app/update.py for why this matters: a local build tagged the
+# Set only by docker-compose.dev.yml (build.args), never by the publish
+# workflow (.github/workflows/image.yml) — so this is empty on every real GHCR
+# image and "true" only on an image built locally from source. See app/update.py for why this matters: a local build tagged the
 # same as the published image (docker-compose.dev.yml deliberately keeps the
 # same image: name) still gets a real, different digest once built, and a
 # bare digest comparison cannot tell "this is a newer local build" apart from
@@ -110,6 +109,15 @@ RUN python -m pip uninstall --yes pip 2>/dev/null || true \
 COPY --from=build /opt/venv /opt/venv
 
 COPY app/ ./app/
+
+# The version's own name, passed by the publish workflow (image.yml), so a beta
+# (0.10.0-beta.1) says which one it is. Empty in a local build, which keeps the
+# version in app/__init__.py.
+ARG XCP_PULSE_VERSION=""
+RUN if [ -n "$XCP_PULSE_VERSION" ]; then \
+        echo "$XCP_PULSE_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$' \
+        && sed -i "s/^__version__ = .*/__version__ = \"$XCP_PULSE_VERSION\"/" app/__init__.py; \
+    fi
 
 # The in-app Docs section reads these at runtime, so what renders there is
 # exactly what shipped with this build rather than whatever is newest on

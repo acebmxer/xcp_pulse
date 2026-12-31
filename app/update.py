@@ -14,13 +14,13 @@ details are worth copying rather than rediscovering:
 
 One thing differs from that model: beacon_pxe watches a channel tag
 ("latest" or "stable") because its release workflow publishes one on purpose.
-This project's workflow (.github/workflows/release.yml) does not spell out a
+This project's workflow (.github/workflows/image.yml) does not spell out a
 `latest` tag in its own metadata-action config, but docker/metadata-action
 applies one by default whenever a semver release is the newest on the
 default branch — verified against GHCR: `ghcr.io/acebmxer/xcp_pulse:latest`
 carries the same digest as the newest version tag. So `latest` is watched
 here exactly as beacon_pxe watches its channel tag; there is no separate
-channel setting because this project only ever publishes the one channel.
+channel setting, and the `beta` tag that beta.yml publishes is not watched.
 
 Also different: one container, not a stack. beacon_pxe's recreation has to
 bring up six services in the right order; here there is exactly one, so the

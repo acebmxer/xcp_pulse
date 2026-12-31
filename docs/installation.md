@@ -110,6 +110,19 @@ image: ghcr.io/acebmxer/xcp_pulse:0.9.1
 A pinned deployment then upgrades by editing that tag and running the two
 commands above.
 
+To try what comes next, use the `:beta` tag there instead. It moves with every
+beta built from the `dev` branch, so it can change and break between runs.
+Update a beta with the two commands above: the **Update** page only watches
+`:latest`. Keep a copy of the data volume first: a beta can change the database,
+and an older release may not be able to use it after that.
+
+Published images are signed from 0.10.0 on. To check that one was built by this
+repository, with the [GitHub CLI](https://cli.github.com/):
+
+```bash
+gh attestation verify oci://ghcr.io/acebmxer/xcp_pulse:latest --repo acebmxer/xcp_pulse
+```
+
 From a clone, it is `git pull` followed by a rebuild:
 
 ```bash

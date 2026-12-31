@@ -206,6 +206,12 @@ XCP Pulse collects logs from XCP-ng hosts and Xen Orchestra through the
 
 ### Added
 
+- **Betas, and signed images.** A beta built from `dev` can be run with the
+  image tag `:beta`, and shows its own version. From 0.10.0 on, `gh attestation
+  verify` shows whether an image was built by this repository, and an image is
+  published only after the tests and a scan for known holes passed. See
+  [Upgrading](docs/installation.md#upgrading).
+
 - **The Collect + Package card can now collect and package more than one
   host at once, and choose between a separate archive per host or one
   combined archive covering all of them.** Raised directly: a support ticket
